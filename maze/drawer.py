@@ -23,32 +23,40 @@ THEMES: tuple[ColorTheme, ...] = (
         wall="\033[97m",
         entry="\033[92m",
         exit_pos="\033[91m",
-        path="\033[93m",
-        pattern_42="\033[96m",
+        path="\033[48;5;33m",
+        pattern_42="\033[38;5;220m",
     ),
     ColorTheme(
         name="Matrix",
-        wall="\033[32m",
+        wall="\033[38;5;34m",
         entry="\033[97m",
         exit_pos="\033[91m",
-        path="\033[92m",
-        pattern_42="\033[90m",
+        path="\033[48;5;46m",
+        pattern_42="\033[38;5;242m",
     ),
     ColorTheme(
         name="Cyberpunk",
-        wall="\033[95m",
+        wall="\033[38;5;201m",
         entry="\033[96m",
         exit_pos="\033[93m",
-        path="\033[92m",
-        pattern_42="\033[94m",
+        path="\033[48;5;199m",
+        pattern_42="\033[38;5;99m",
     ),
     ColorTheme(
         name="Amber",
-        wall="\033[33m",
+        wall="\033[38;5;222m",
         entry="\033[96m",
         exit_pos="\033[91m",
-        path="\033[97m",
-        pattern_42="\033[95m",
+        path="\033[48;5;208m",
+        pattern_42="\033[38;5;167m",
+    ),
+    ColorTheme(
+        name="Crimson",
+        wall="\033[38;5;250m",
+        entry="\033[92m",
+        exit_pos="\033[93m",
+        path="\033[48;5;51m",
+        pattern_42="\033[38;5;75m",
     ),
 )
 
@@ -67,6 +75,10 @@ def render_colored_maze(
     def paint(text: str, color: str) -> str:
         return f"{color}{text}{theme.reset}"
 
+    route: set[tuple[int, int]] = set()
+    if path is not None:
+        route = path | {maze.entry, maze.exit_pos}
+
     lines: list[str] = []
 
     for y in range(maze.height):
@@ -74,6 +86,8 @@ def render_colored_maze(
         for x in range(maze.width):
             if maze.has_wall(x, y, Wall.NORTH):
                 top += paint("---+", theme.wall)
+            elif y > 0 and (x, y) in route and (x, y - 1) in route:
+                top += paint("   ", theme.path) + paint("+", theme.wall)
             else:
                 top += paint("   +", theme.wall)
         lines.append(top)
@@ -82,6 +96,8 @@ def render_colored_maze(
         for x in range(maze.width):
             if maze.has_wall(x, y, Wall.WEST):
                 mid += paint("|", theme.wall)
+            elif x > 0 and (x, y) in route and (x - 1, y) in route:
+                mid += paint(" ", theme.path)
             else:
                 mid += paint(" ", theme.wall)
 
@@ -92,7 +108,7 @@ def render_colored_maze(
             elif (x, y) in maze.blocked:
                 mid += paint("###", theme.pattern_42)
             elif path is not None and (x, y) in path:
-                mid += paint(" · ", theme.path)
+                mid += paint("   ", theme.path)
             else:
                 mid += paint("   ", theme.wall)
 

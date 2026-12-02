@@ -15,7 +15,7 @@ class MazeConfig(BaseModel):
     ENTRY: tuple[int, int]
     EXIT: tuple[int, int]
     OUTPUT_FILE: str = Field(..., min_length=1)
-    PERFECT: bool
+    PERFECT: bool = False
     SEED: int | None = None
 
     @field_validator("SEED", mode="before")

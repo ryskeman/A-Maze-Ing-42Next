@@ -2,6 +2,7 @@
 """High-level session manager coordinating maze lifecycle and display state."""
 from dataclasses import dataclass
 import random
+import sys
 
 from maze.drawer import THEMES, next_theme_index, render_colored_maze
 from maze.solver import solve_maze
@@ -14,7 +15,12 @@ from parser.config_model import MazeConfig
 def _build_stub_maze(config: MazeConfig, seed: int | None) -> Maze:
     """Generate a temporary DFS maze respecting the 42 pattern."""
     maze = Maze(config.WIDTH, config.HEIGHT, config.ENTRY, config.EXIT)
-    maze.stamp_42()
+    if not maze.stamp_42():
+        print(
+            "Error: Maze size or entry/exit position does not allow "
+            "the '42' pattern.",
+            file=sys.stderr,
+        )
     rand_seed = random.Random(seed)
 
     visited: set[tuple[int, int]] = set(maze.blocked)

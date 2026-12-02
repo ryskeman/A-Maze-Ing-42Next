@@ -23,7 +23,7 @@ def main() -> None:
 
     try:
         session = create_session(config)
-    except ValueError as err:
+    except (ValueError, OSError) as err:
         print(err, file=sys.stderr)
         sys.exit(1)
 
@@ -47,7 +47,10 @@ def main() -> None:
             break
 
         if choice == "1":
-            session.regenerate()
+            try:
+                session.regenerate()
+            except (ValueError, OSError) as err:
+                print(err, file=sys.stderr)
         elif choice == "2":
             session.toggle_path()
         elif choice == "3":

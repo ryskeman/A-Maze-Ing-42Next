@@ -168,6 +168,13 @@ generator.generate(seed=100)
 
 ## Resources & AI Usage
 
+### Tools Used
+
+- **Language & Environment:** Python 3.10+, `venv`, and `pip` for isolated dependency management.
+- **Validation & Static Analysis:** `pydantic` for strict configuration schema validation, `flake8` for PEP 8 style compliance, and `mypy` (`--strict`) for static type checking.
+- **Testing & Debugging:** Python's standard `unittest` framework for automated unit testing, `pdb` for interactive debugging, and the official `maze_analyzer.py` script for graph/wall verification.
+- **Packaging & Version Control:** `build` and `setuptools` (`pyproject.toml`) to package the reusable `mazegen` wheel/sdist, and `Git` / `GitHub` for collaborative branching and code review.
+
 ### References
 
 - [Maze Generation Algorithms — Jamis Buck (The Buckblog)](https://weblog.jamisbuck.org/2011/2/7/maze-generation-algorithm-recap)

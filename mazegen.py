@@ -30,6 +30,15 @@ DIRECTIONS: tuple[tuple[str, int, int, int, int], ...] = (
     ("W", -1, 0, WEST, EAST),
 )
 
+"""
+7x5 bitmap offsets forming the '42' pattern centered in the maze:
+
+    #···###
+    #·····#
+    ###·###
+    ··#·#··
+    ··#·###
+"""
 PATTERN_42: tuple[tuple[int, int], ...] = (
     (0, 0), (4, 0), (5, 0), (6, 0),
     (0, 1), (6, 1),
@@ -40,6 +49,8 @@ PATTERN_42: tuple[tuple[int, int], ...] = (
 
 
 class MazeGenerator:
+    """Procedural 2D maze generator and shortest-path solver."""
+
     def __init__(
         self,
         width: int,
@@ -49,7 +60,20 @@ class MazeGenerator:
         perfect: bool = False,
         seed: int | None = None,
     ) -> None:
-        """Initialize parameters and generate the maze."""
+        """Initialize parameters and generate the maze.
+
+        Args:
+            width: Number of columns in the maze (must be > 0).
+            height: Number of rows in the maze (must be > 0).
+            entry: Coordinates (x, y) of the maze entrance.
+            exit_pos: Coordinates (x, y) of the maze exit.
+            perfect: True for a single-solution maze; False for multi-path.
+            seed: Optional integer seed for reproducible generation.
+
+        Raises:
+            ValueError: If dimensions are <= 0, coordinates are out of
+                bounds, or entry equals exit_pos.
+        """
         if width <= 0 or height <= 0:
             raise ValueError("Error: Width and heigth must be greater than 0.")
 
@@ -76,25 +100,18 @@ class MazeGenerator:
 
         self.generate(seed=seed)
 
-        # para que al instanciar gen = MazeGenerator(...)
-        # el laberinto ya nazca generado y resuelto
-
-    # 4. CREAR METODO GENERATE
     def generate(self, seed: int | None = None) -> None:
         """Generate (or regenerate) the maze and compute its shortest path."""
-        # si seed no es none, actualiza seed a la seed que sea
         if seed is not None:
             self.seed = seed
-        # crea generador local random
+
         rand_gen = random.Random(self.seed)
-        # crea matriz llena de muros cerrados
         self.grid = [
             [ALL_WALLS for _ in range(self.width)]
             for _ in range(self.height)
         ]
-        # resetea el bloqueo
         self.blocked = set()
-        # llama a estampar patron 42
+
         if not self._stamp_42():
             print(
                 "Error: Maze size or entry/exit position does not allow "
@@ -102,44 +119,102 @@ class MazeGenerator:
                 file=sys.stderr,
             )
 
-        # llama al arbol de excarvado
         self._carve_spanning_tree(rand_gen)
-        # si no es PERFECT->
+
         if not self.perfect:
             self._braid_maze(rand_gen)
-        # calcula y guarda la solucion
+
         self.solution, self.solution_coords = self._solve_bfs()
 
-    # pattern_42:
+    def in_bounds(self, x: int, y: int) -> bool:
+        """Return True if (x, y) lies inside the grid boundaries."""
+        return 0 <= x < self.width and 0 <= y < self.height
+
+    def has_wall(self, x: int, y: int, wall: int) -> bool:
+        """Return True if the specified wall bitmask is present at (x, y)."""
+        if not self.in_bounds(x, y):
+            raise ValueError("Coordinates out of bounds")
+        return bool(self.grid[y][x] & wall)
+
+    def to_hex_rows(self) -> list[str]:
+        """Return maze rows encoded as uppercase hexadecimal strings."""
+        return [
+            "".join(format(int(cell), "X") for cell in row)
+            for row in self.grid
+        ]
+
+    def render_ascii(self, path: set[tuple[int, int]] | None = None) -> str:
+        """Render the maze grid as an ASCII string for terminal display.
+
+        Args:
+            path: Optional set of (x, y) coordinates to mark as the solution.
+
+        Returns:
+            Multiline string representing walls, entry, exit, and blocked
+            cells.
+        """
+        lines: list[str] = []
+
+        for y in range(self.height):
+            top = "+"
+            for x in range(self.width):
+                if self.has_wall(x, y, NORTH):
+                    top += "---+"
+                else:
+                    top += "   +"
+            lines.append(top)
+
+            mid = ""
+            for x in range(self.width):
+                if self.has_wall(x, y, WEST):
+                    mid += "|"
+                else:
+                    mid += " "
+
+                if (x, y) == self.entry:
+                    mid += " E "
+                elif (x, y) == self.exit_pos:
+                    mid += " X "
+                elif (x, y) in self.blocked:
+                    mid += "###"
+                elif path is not None and (x, y) in path:
+                    mid += " · "
+                else:
+                    mid += "   "
+
+            if self.has_wall(self.width - 1, y, EAST):
+                mid += "|"
+            else:
+                mid += " "
+            lines.append(mid)
+
+        bottom = "+"
+        for x in range(self.width):
+            if self.has_wall(x, self.height - 1, SOUTH):
+                bottom += "---+"
+            else:
+                bottom += "   +"
+        lines.append(bottom)
+
+        return "\n".join(lines)
+
     def _stamp_42(self) -> bool:
-        # 1 Tamaño minimo 7x5 + margen
-        if self.width < 9 or self.height < 7:
+        """Stamp the centered 7x5 '42' obstacle pattern into blocked cells."""
+        min_w = 9 if self.perfect else 11
+        min_h = 7 if self.perfect else 9
+        if self.width < min_w or self.height < min_h:
             return False
-        # 2 centrado (width -7) (heigth-5) ambas /2
+
         start_x = (self.width - 7) // 2
         start_y = (self.height - 5) // 2
-        # 3 coord absolutas cells = {}
+
         cells = {(start_x + dx, start_y + dy) for dx, dy in PATTERN_42}
-        # 4 No pisar E ni X
         if self.entry in cells or self.exit_pos in cells:
             return False
 
-        # 5 Regla extra para Perfect=false
-        if not self.perfect:
-            required_open = {
-                (0, 0),
-                (self.width - 1, 0),
-                (0, self.height - 1),
-                (self.width - 1, self.height - 1),
-                (self.width // 2, self.height // 2),
-            }
-            if cells & required_open:
-                return False
-        # 6 guardar y confirmar
         self.blocked = cells
         return True
 
-    # arbol de excarvado
     def _carve_spanning_tree(self, rand_gen: random.Random) -> None:
         visited: set[tuple[int, int]] = set(self.blocked)
         visited.add(self.entry)
@@ -166,17 +241,84 @@ class MazeGenerator:
             else:
                 stack.pop()
 
+    def _has_open_3x3(self) -> bool:
+        """Return True if any 3x3 subgrid has all internal walls removed."""
+        for top_y in range(self.height - 2):
+            for left_x in range(self.width - 2):
+                open_square = True
+                for dy in range(3):
+                    for dx in range(2):
+                        if self.grid[top_y + dy][left_x + dx] & EAST:
+                            open_square = False
+                            break
+                    if not open_square:
+                        break
+                if not open_square:
+                    continue
+
+                for dy in range(2):
+                    for dx in range(3):
+                        if self.grid[top_y + dy][left_x + dx] & SOUTH:
+                            open_square = False
+                            break
+                    if not open_square:
+                        break
+                if open_square:
+                    return True
+        return False
+
     def _braid_maze(self, rand_gen: random.Random) -> None:
-        pass
+        """Open dead-ends to create loops while preventing 3x3 open areas."""
+        dead_ends: list[tuple[int, int]] = []
+
+        for y in range(self.height):
+            for x in range(self.width):
+                if (x, y) in self.blocked:
+                    continue
+                closed_walls = sum(
+                    1
+                    for _, _, _, wall, _ in DIRECTIONS
+                    if self.grid[y][x] & wall
+                )
+                if closed_walls == 3:
+                    dead_ends.append((x, y))
+
+        rand_gen.shuffle(dead_ends)
+        for cx, cy in dead_ends:
+            closed_walls = sum(
+                1
+                for _, _, _, wall, _ in DIRECTIONS
+                if self.grid[cy][cx] & wall
+            )
+            if closed_walls < 3:
+                continue
+
+            candidates: list[tuple[int, int, int, int]] = []
+            for _, dx, dy, wall, opp in DIRECTIONS:
+                if not (self.grid[cy][cx] & wall):
+                    continue
+                nx, ny = cx + dx, cy + dy
+                if self.in_bounds(nx, ny) and (nx, ny) not in self.blocked:
+                    candidates.append((nx, ny, wall, opp))
+
+            rand_gen.shuffle(candidates)
+            for nx, ny, wall, opp in candidates:
+                self.grid[cy][cx] &= ~wall
+                self.grid[ny][nx] &= ~opp
+                if self._has_open_3x3():
+                    self.grid[cy][cx] |= wall
+                    self.grid[ny][nx] |= opp
+                else:
+                    break
 
     def _solve_bfs(self) -> tuple[str, list[tuple[int, int]]]:
+        """Compute the shortest path from entry to exit using BFS."""
         queue: deque[tuple[int, int]] = deque([self.entry])
         parent: dict[
             tuple[int, int], tuple[tuple[int, int] | None, str]
         ] = {self.entry: (None, "")}
 
         while queue:
-
             cx, cy = queue.popleft()
             if (cx, cy) == self.exit_pos:
                 break
@@ -186,11 +328,9 @@ class MazeGenerator:
                     continue
 
                 nx, ny = cx + dx, cy + dy
-                if not (0 <= nx < self.width and 0 <= ny < self.height):
+                if not self.in_bounds(nx, ny) or (nx, ny) in parent:
                     continue
 
-                if (nx, ny) in parent:
-                    continue
                 parent[(nx, ny)] = ((cx, cy), label)
                 queue.append((nx, ny))
 

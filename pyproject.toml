@@ -8,7 +8,8 @@ version = "1.0.0"
 description = "Reusable maze generator module for 42 A-Maze-Ing"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { file = "LICENSE.md" }
+license = "BSD-2-Clause"
+license-files = ["LICENSE.md"]
 authors = [
     { name = "fernfern" },
     { name = "jcortes" },

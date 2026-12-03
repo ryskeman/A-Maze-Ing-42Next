@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Terminal ANSI color themes and colored maze rendering."""
-from maze.grid import Maze
-from maze.walls import Wall
 from dataclasses import dataclass
+from mazegen import EAST, NORTH, SOUTH, WEST, MazeGenerator
 
 
 @dataclass(frozen=True)
@@ -67,7 +66,7 @@ def next_theme_index(current: int) -> int:
 
 
 def render_colored_maze(
-    maze: Maze,
+    maze: MazeGenerator,
     theme: ColorTheme,
     path: set[tuple[int, int]] | None = None
 ) -> str:
@@ -84,7 +83,7 @@ def render_colored_maze(
     for y in range(maze.height):
         top = paint("+", theme.wall)
         for x in range(maze.width):
-            if maze.has_wall(x, y, Wall.NORTH):
+            if maze.grid[y][x] & NORTH:
                 top += paint("---+", theme.wall)
             elif y > 0 and (x, y) in route and (x, y - 1) in route:
                 top += paint("   ", theme.path) + paint("+", theme.wall)
@@ -94,7 +93,7 @@ def render_colored_maze(
 
         mid = paint("", theme.wall)
         for x in range(maze.width):
-            if maze.has_wall(x, y, Wall.WEST):
+            if maze.grid[y][x] & WEST:
                 mid += paint("|", theme.wall)
             elif x > 0 and (x, y) in route and (x - 1, y) in route:
                 mid += paint(" ", theme.path)
@@ -112,7 +111,7 @@ def render_colored_maze(
             else:
                 mid += paint("   ", theme.wall)
 
-        if maze.has_wall(maze.width - 1, y, Wall.EAST):
+        if maze.grid[y][maze.width - 1] & EAST:
             mid += paint("|", theme.wall)
         else:
             mid += paint(" ", theme.wall)
@@ -120,7 +119,7 @@ def render_colored_maze(
 
     bottom = paint("+", theme.wall)
     for x in range(maze.width):
-        if maze.has_wall(x, maze.height - 1, Wall.SOUTH):
+        if maze.grid[maze.height - 1][x] & SOUTH:
             bottom += paint("---+", theme.wall)
         else:
             bottom += paint("   +", theme.wall)

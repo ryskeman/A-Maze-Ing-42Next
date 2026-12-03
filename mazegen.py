@@ -76,7 +76,8 @@ class MazeGenerator:
 
         self.generate(seed=seed)
 
-        # para que al instanciar gen = MazeGenerator(...) el laberinto ya nazca generado y resuelto
+        # para que al instanciar gen = MazeGenerator(...)
+        # el laberinto ya nazca generado y resuelto
 
     # 4. CREAR METODO GENERATE
     def generate(self, seed: int | None = None) -> None:
@@ -87,7 +88,10 @@ class MazeGenerator:
         # crea generador local random
         rand_gen = random.Random(self.seed)
         # crea matriz llena de muros cerrados
-        self.grid = [[ALL_WALLS for _ in range(self.width)] for _ in range(self.height)]
+        self.grid = [
+            [ALL_WALLS for _ in range(self.width)]
+            for _ in range(self.height)
+        ]
         # resetea el bloqueo
         self.blocked = set()
         # llama a estampar patron 42
@@ -119,11 +123,11 @@ class MazeGenerator:
         # 4 No pisar E ni X
         if self.entry in cells or self.exit_pos in cells:
             return False
-    
+
         # 5 Regla extra para Perfect=false
         if not self.perfect:
             required_open = {
-                (0,0),
+                (0, 0),
                 (self.width - 1, 0),
                 (0, self.height - 1),
                 (self.width - 1, self.height - 1),
@@ -162,14 +166,14 @@ class MazeGenerator:
             else:
                 stack.pop()
 
-
     def _braid_maze(self, rand_gen: random.Random) -> None:
         pass
 
-
     def _solve_bfs(self) -> tuple[str, list[tuple[int, int]]]:
         queue: deque[tuple[int, int]] = deque([self.entry])
-        parent: dict[tuple[int, int], tuple[tuple[int, int] | None, str]] = {self.entry: (None, "")}
+        parent: dict[
+            tuple[int, int], tuple[tuple[int, int] | None, str]
+        ] = {self.entry: (None, "")}
 
         while queue:
 
@@ -189,10 +193,10 @@ class MazeGenerator:
                     continue
                 parent[(nx, ny)] = ((cx, cy), label)
                 queue.append((nx, ny))
-        
+
         if self.exit_pos not in parent:
             raise ValueError("No valid path exists between entry and exit")
-        
+
         letters: list[str] = []
         coords: list[tuple[int, int]] = []
         curr: tuple[int, int] | None = self.exit_pos

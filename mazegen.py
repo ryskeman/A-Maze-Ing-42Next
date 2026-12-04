@@ -15,6 +15,7 @@ Example:
 import random
 import sys
 from collections import deque
+from typing import Any, Callable
 
 NORTH: int = 1
 EAST: int = 2
@@ -46,11 +47,12 @@ PATTERN_42: tuple[tuple[int, int], ...] = (
     (2, 4), (4, 4), (5, 4), (6, 4),
 )
 
+
 class RandomGen:
     instance: random.Random | None = None
 
     @classmethod
-    def create(cls, seed: int | None):
+    def create(cls, seed: int | None) -> random.Random:
         if cls.instance is None:
             cls.instance = random.Random(seed)
         return cls.instance
@@ -67,6 +69,7 @@ class MazeGenerator:
         exit_pos: tuple[int, int],
         perfect: bool = False,
         seed: int | None = None,
+        callback_fn: Callable[[MazeGenerator], Any] | None = None,
     ) -> None:
         """Initialize parameters and generate the maze.
 
@@ -100,6 +103,11 @@ class MazeGenerator:
         self.exit_pos: tuple[int, int] = exit_pos
         self.perfect: bool = perfect
         self.seed: int | None = seed
+
+        if callback_fn is not None:
+            self.callback_fn: Callable[[MazeGenerator], Any] = callback_fn
+        else:
+            self.callback_fn = lambda _: None
 
         self.grid: list[list[int]] = []
         self.blocked: set[tuple[int, int]] = set()
@@ -248,6 +256,7 @@ class MazeGenerator:
                 stack.append((nx, ny))
             else:
                 stack.pop()
+            self.callback_fn(self)
 
     def _has_open_3x3(self) -> bool:
         """Return True if any 3x3 subgrid has all internal walls removed."""

@@ -14,8 +14,8 @@ The core generation logic is decoupled into a standalone, pip-installable packag
 
 ### Requirements
 
-* Python **3.10** or higher
-* `pip` and `venv`
+- Python **3.10** or higher
+- `pip` and `venv`
 
 ### Installation & Execution
 
@@ -35,6 +35,7 @@ make run
 ### Additional Makefile Targets
 
 ```bash
+make test         # Run the unit test suite
 make debug        # Run the application under pdb
 make lint         # Run flake8 and mypy checks
 make lint-strict  # Run flake8 and mypy --strict
@@ -86,16 +87,16 @@ PERFECT=True
 
 The generator uses an iterative **Randomized Depth-First Search (Recursive Backtracker)** algorithm backed by a 4-bit wall bitmask per cell (`North = 1`, `East = 2`, `South = 4`, `West = 8`; closed cell = `15` / `F`):
 
-1. **Obstacle Stamp (`"42"` Pattern):** Before carving passages, if `WIDTH >= 11` and `HEIGHT >= 9` and neither `ENTRY` nor `EXIT` overlaps the centered `7x5` bitmap, those cells are marked as blocked (`0xF`). Otherwise, the pattern is omitted and a warning is printed to `stderr`.
+1. **Obstacle Stamp (`"42"` Pattern):** Before carving passages, if `WIDTH >= 9` and `HEIGHT >= 7` and neither `ENTRY` nor `EXIT` overlaps the centered `7x5` bitmap (nor critical routing cells when `PERFECT=False`), those cells are marked as blocked (`0xF`). Otherwise, the pattern is omitted and a warning is printed to `stderr`.
 2. **Spanning Tree Carving (`PERFECT=True`):** Starting from `ENTRY`, the generator performs a randomized depth-first walk using an explicit stack (avoiding Python's recursion limit on large grids), removing shared walls between adjacent unvisited cells until all reachable cells are connected in a single spanning tree.
-3. **Multi-Path Loop Creation (`PERFECT=False`):** Additional internal walls are selectively opened to create multiple independent loops and eliminate dead ends while preserving full connectivity, keeping outer borders closed, and preventing open areas of `3x3` or larger.
+3. **Multi-Path Loop Creation (`PERFECT=False`):** Dead ends are shuffled and selectively opened to create multiple independent loops while preserving full connectivity, keeping outer borders closed, and preventing open areas of `3x3` or larger.
 4. **Shortest Path Solver:** A **Breadth-First Search (BFS)** computes the shortest valid path from `ENTRY` to `EXIT`, producing the cardinal direction sequence (`N`, `E`, `S`, `W`) written to `OUTPUT_FILE`.
 
 ### Why This Algorithm
 
-* **Iterative safety:** Using an explicit stack instead of recursion prevents `RecursionError` on large mazes (`100x100+`).
-* **Deterministic reproducibility:** Feeding a `random.Random(seed)` instance guarantees identical mazes for a given `SEED`.
-* **Clean bitmask representation:** Storing walls as `IntFlag` bitmasks makes wall removal symmetric (`O(1)`), simplifies `"42"` obstacle masking, and maps directly to single-character hexadecimal serialization (`0`–`F`).
+- **Iterative safety:** Using an explicit stack instead of recursion prevents `RecursionError` on large mazes (`100x100+`).
+- **Deterministic reproducibility:** Feeding a `random.Random(seed)` instance guarantees identical mazes for a given `SEED`.
+- **Clean bitmask representation:** Storing walls as 4-bit integer bitmasks makes wall removal symmetric (`O(1)`), simplifies `"42"` obstacle masking, and maps directly to single-character hexadecimal serialization (`0`–`F`).
 
 ---
 
@@ -149,36 +150,43 @@ generator.generate(seed=100)
 
 ### Roles
 
-* **fernfern:** Configuration parser and Pydantic validation (`parser/`), maze grid/bitmask data structures (`maze/grid.py`, `maze/walls.py`), BFS shortest-path solver (`maze/solver.py`), hexadecimal file exporter (`maze/writer.py`), ANSI 256-color terminal renderer and interactive CLI (`maze/drawer.py`, `maze/session.py`, `a_maze_ing.py`), `Makefile`, and packaging setup (`pyproject.toml`).
-* **jcortes:** Core maze generation algorithm (`MazeGenerator`), `PERFECT=False` loop/dead-end logic, standalone `mazegen` module packaging, and algorithmic validation with `maze_analyzer.py`.
+- **fernfern:** Configuration parser and Pydantic validation (`parser/`), hexadecimal file exporter (`maze/writer.py`), ANSI 256-color terminal renderer and interactive CLI (`maze/drawer.py`, `maze/session.py`, `a_maze_ing.py`), unit test suite (`tests/`), `Makefile`, and packaging setup (`pyproject.toml`).
+- **jcortes:** Core maze generation and BFS solving algorithm (`mazegen.py`), `PERFECT=False` loop/dead-end logic, and standalone `mazegen` module packaging.
 
 ### Planning & Evolution
 
-1. **Phase 1 — Architecture & Contracts:** Agreed on the 4-bit wall encoding (`N=1, E=2, S=4, W=8`), coordinate convention `(x, y)`, and the `MazeGenerator` interface so UI, solver, and generator could be developed in parallel.
-2. **Phase 2 — Core Modules:** Built strict configuration parsing with `pydantic` and a stub DFS generator to validate terminal rendering, color rotation, and hex output early.
-3. **Phase 3 — Integration & Packaging:** Integrated `MazeGenerator`, verified `PERFECT=True` and `PERFECT=False` constraints, enforced `flake8` and `mypy --strict`, and packaged `mazegen` as a standalone wheel.
+1. **Phase 1 — Architecture & Contracts:** Agreed on the 4-bit wall encoding (`N=1, E=2, S=4, W=8`), coordinate convention `(x, y)`, and the `MazeGenerator` interface so UI, parser, and generator could be developed in parallel.
+2. **Phase 2 — Core Modules:** Built strict configuration parsing with `pydantic` and a prototype DFS generator to validate terminal rendering, color rotation, and hex output early.
+3. **Phase 3 — Integration & Packaging:** Consolidated generation and BFS pathfinding into `mazegen.py`, verified `PERFECT=True` and `PERFECT=False` constraints, enforced `flake8` and `mypy --strict`, and packaged `mazegen` as a standalone wheel.
 
 ### What Worked Well & What Could Be Improved
 
-* **What worked well:** Defining the bitmask representation and module boundaries up front allowed parallel development without merge conflicts, and strict static typing (`mypy --strict`) caught edge-case bugs early.
-* **What could be improved:** Writing automated unit tests alongside the initial parser and grid modules from day one would have accelerated edge-case verification during integration.
+- **What worked well:** Defining the bitmask representation and module boundaries up front allowed parallel development without merge conflicts, and strict static typing (`mypy --strict`) caught edge-case bugs early.
+- **What could be improved:** Writing automated unit tests alongside the initial parser and generator modules from day one would have accelerated edge-case verification during integration.
 
 ---
 
 ## Resources & AI Usage
 
+### Tools Used
+
+- **Language & Environment:** Python 3.10+, `venv`, and `pip` for isolated dependency management.
+- **Validation & Static Analysis:** `pydantic` for strict configuration schema validation, `flake8` for PEP 8 style compliance, and `mypy` (`--strict`) for static type checking.
+- **Testing & Debugging:** Python's standard `unittest` framework for automated unit testing, `pdb` for interactive debugging, and the official `maze_analyzer.py` script for graph/wall verification.
+- **Packaging & Version Control:** `build` and `setuptools` (`pyproject.toml`) to package the reusable `mazegen` wheel/sdist, and `Git` / `GitHub` for collaborative branching and code review.
+
 ### References
 
-* [Maze Generation Algorithms — Jamis Buck (The Buckblog)](https://weblog.jamisbuck.org/2011/2/7/maze-generation-algorithm-recap)
-* [Python Packaging User Guide (`pyproject.toml` & `build`)](https://packaging.python.org/en/latest/tutorials/packaging-projects/)
-* [Pydantic v2 Documentation](https://docs.pydantic.dev/latest/)
-* [ANSI Escape Codes — 256-Color Terminal Reference](https://en.wikipedia.org/wiki/ANSI_escape_code#8-bit)
+- [Maze Generation Algorithms — Jamis Buck (The Buckblog)](https://weblog.jamisbuck.org/2011/2/7/maze-generation-algorithm-recap)
+- [Python Packaging User Guide (`pyproject.toml` & `build`)](https://packaging.python.org/en/latest/tutorials/packaging-projects/)
+- [Pydantic v2 Documentation](https://docs.pydantic.dev/latest/)
+- [ANSI Escape Codes — 256-Color Terminal Reference](https://en.wikipedia.org/wiki/ANSI_escape_code#8-bit)
 
 ### Use of AI
 
 AI tools (LLM assistants) were used as a technical reference and peer-review aid during development for:
-* Reviewing `pyproject.toml` and `setuptools` packaging configuration for PEP 621 compliance.
-* Brainstorming edge cases for configuration validation (`ConfigError`, `OSError`, out-of-bounds coordinates) and `"42"` pattern boundary checks.
-* Drafting unit test scenarios and structuring documentation.
+- Reviewing `pyproject.toml` and `setuptools` packaging configuration for PEP 621 / PEP 639 compliance.
+- Brainstorming edge cases for configuration validation (`ConfigError`, `OSError`, out-of-bounds coordinates) and `"42"` pattern boundary checks.
+- Drafting unit test scenarios and structuring documentation.
 
 All code, algorithms, and architectural decisions were written, tested, and verified directly by the authors.

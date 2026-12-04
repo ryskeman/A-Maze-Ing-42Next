@@ -12,10 +12,9 @@ Example:
     ...     seed=42,
     ... )
 """
-from collections import deque
 import random
 import sys
-
+from collections import deque
 
 NORTH: int = 1
 EAST: int = 2
@@ -46,6 +45,15 @@ PATTERN_42: tuple[tuple[int, int], ...] = (
     (2, 3), (4, 3),
     (2, 4), (4, 4), (5, 4), (6, 4),
 )
+
+class RandomGen:
+    instance: random.Random | None = None
+
+    @classmethod
+    def create(cls, seed: int | None):
+        if cls.instance is None:
+            cls.instance = random.Random(seed)
+        return cls.instance
 
 
 class MazeGenerator:
@@ -105,7 +113,7 @@ class MazeGenerator:
         if seed is not None:
             self.seed = seed
 
-        rand_gen = random.Random(self.seed)
+        self.rand_gen: random.Random = RandomGen.create(seed)
         self.grid = [
             [ALL_WALLS for _ in range(self.width)]
             for _ in range(self.height)
@@ -119,10 +127,10 @@ class MazeGenerator:
                 file=sys.stderr,
             )
 
-        self._carve_spanning_tree(rand_gen)
+        self._carve_spanning_tree()
 
         if not self.perfect:
-            self._braid_maze(rand_gen)
+            self._braid_maze()
 
         self.solution, self.solution_coords = self._solve_bfs()
 
@@ -215,7 +223,7 @@ class MazeGenerator:
         self.blocked = cells
         return True
 
-    def _carve_spanning_tree(self, rand_gen: random.Random) -> None:
+    def _carve_spanning_tree(self) -> None:
         visited: set[tuple[int, int]] = set(self.blocked)
         visited.add(self.entry)
         stack: list[tuple[int, int]] = [self.entry]
@@ -233,7 +241,7 @@ class MazeGenerator:
                     candidates.append((nx, ny, wall, opp))
 
             if candidates:
-                nx, ny, wall, opp = rand_gen.choice(candidates)
+                nx, ny, wall, opp = self.rand_gen.choice(candidates)
                 self.grid[cy][cx] &= ~wall
                 self.grid[ny][nx] &= ~opp
                 visited.add((nx, ny))
@@ -267,7 +275,7 @@ class MazeGenerator:
                     return True
         return False
 
-    def _braid_maze(self, rand_gen: random.Random) -> None:
+    def _braid_maze(self) -> None:
         """Open dead-ends to create loops while preventing 3x3 open areas."""
         dead_ends: list[tuple[int, int]] = []
 
@@ -283,7 +291,7 @@ class MazeGenerator:
                 if closed_walls == 3:
                     dead_ends.append((x, y))
 
-        rand_gen.shuffle(dead_ends)
+        self.rand_gen.shuffle(dead_ends)
         for cx, cy in dead_ends:
             closed_walls = sum(
                 1
@@ -301,7 +309,7 @@ class MazeGenerator:
                 if self.in_bounds(nx, ny) and (nx, ny) not in self.blocked:
                     candidates.append((nx, ny, wall, opp))
 
-            rand_gen.shuffle(candidates)
+            self.rand_gen.shuffle(candidates)
             for nx, ny, wall, opp in candidates:
                 self.grid[cy][cx] &= ~wall
                 self.grid[ny][nx] &= ~opp

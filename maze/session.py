@@ -19,7 +19,7 @@ class MazeSession:
     theme_idx: int = 0
     show_path: bool = False
 
-    def regenerate(self, seed: int | None = None) -> None:
+    def regenerate(self) -> None:
         """Generate a new maze, solve it, and export it to disk."""
         self.path_coords: set[tuple[int, int]] = set()
         self.maze = MazeGenerator(
@@ -28,7 +28,7 @@ class MazeSession:
             entry=self.config.ENTRY,
             exit_pos=self.config.EXIT,
             perfect=self.config.PERFECT,
-            seed=seed,
+            seed=self.config.SEED,
             callback_fn=lambda m: print(
                 self.render_current_maze(m, SLEEP_TIME)
             )

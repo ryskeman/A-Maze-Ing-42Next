@@ -2,15 +2,15 @@
 """Entry point for the A-Maze-Ing maze generator application."""
 import sys
 from parser import ConfigError, parse_config
+from maze import create_session
 
 
 def main() -> None:
-    """Parse command-line arguments and load the maze configuration.
+    """Run the interactive A-Maze-Ing terminal application.
 
-    Reads the configuration file path from sys.argv, validates it using
-    parse_config, and exits with status code 1 on usage or config errors.
+    Loads and validates the configuration file passed via sys.argv, initializes
+    a maze session, and runs the interactive display menu until the user quits.
     """
-
     if len(sys.argv) != 2:
         print("Usage: python3 a_maze_ing.py <config_file>", file=sys.stderr)
         sys.exit(1)
@@ -21,7 +21,44 @@ def main() -> None:
         print(err, file=sys.stderr)
         sys.exit(1)
 
-    print(config)
+    try:
+        session = create_session(config)
+    except (ValueError, OSError) as err:
+        print(err, file=sys.stderr)
+        sys.exit(1)
+
+    while True:
+
+        print()
+        print(session.render())
+
+        print("1. Regenerate a new maze")
+        path_status = "ON" if session.show_path else "OFF"
+        print(
+            f"2. Show/Hide path from entry to exit {path_status}"
+        )
+        print(f"3. Rotate maze colors current: {session.theme_name}")
+        print("4. Quit")
+
+        try:
+            choice = input("Choice (1-4): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nExiting...")
+            break
+
+        if choice == "1":
+            try:
+                session.regenerate()
+            except (ValueError, OSError) as err:
+                print(err, file=sys.stderr)
+        elif choice == "2":
+            session.toggle_path()
+        elif choice == "3":
+            session.rotate_colors()
+        elif choice == "4":
+            break
+        else:
+            print("Invalid option. Please enter number between 1 and 4.")
 
 
 if __name__ == "__main__":

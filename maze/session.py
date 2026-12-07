@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """High-level session manager coordinating maze lifecycle and display state."""
+import shutil
 import time
 from dataclasses import dataclass
 from parser.config_model import MazeConfig
@@ -21,7 +22,23 @@ class MazeSession:
     def regenerate(self) -> None:
         """Generate a new maze, solve it, and export it to disk."""
         self.path_coords: set[tuple[int, int]] = set()
+        term = shutil.get_terminal_size((120, 40))
+        fits_screen = (
+            (self.config.WIDTH * 4 + 1) <= term.columns
+            and (self.config.HEIGHT * 2 + 7) <= term.lines
+        )
+        animate_cb = (
+            (
+                lambda m: print(
+                    self.render_current_maze(m, SLEEP_TIME),
+                    flush=True,
+                )
+            )
+            if fits_screen
+            else None
+        )
         print("\033[2J\033[H", end="", flush=True)
+
         self.maze = MazeGenerator(
             width=self.config.WIDTH,
             height=self.config.HEIGHT,
@@ -30,9 +47,7 @@ class MazeSession:
             perfect=self.config.PERFECT,
             seed=self.config.SEED,
             algorithm=self.config.ALGORITHM,
-            callback_fn=lambda m: print(
-                self.render_current_maze(m, SLEEP_TIME)
-            )
+            callback_fn=animate_cb,
         )
         self.path_coords = set(self.maze.solution_coords)
         write_maze(self.maze, self.config.OUTPUT_FILE)

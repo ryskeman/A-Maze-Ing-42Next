@@ -17,6 +17,18 @@ class MazeConfig(BaseModel):
     OUTPUT_FILE: str = Field(..., min_length=1)
     PERFECT: bool = False
     SEED: int | None = None
+    ALGORITHM: str = "dfs"
+
+    @field_validator("ALGORITHM", mode="before")
+    @classmethod
+    def algorithm_validator(cls, value: Any) -> str:
+        """Normalize and validate the maze generation algorithm."""
+        if not isinstance(value, str):
+            raise ValueError("ALGORITHM must be a string")
+        normalized = value.strip().lower()
+        if normalized not in ("dfs", "prim"):
+            raise ValueError("ALGORITHM must be 'dfs' or 'prim'")
+        return normalized
 
     @field_validator("SEED", mode="before")
     @classmethod

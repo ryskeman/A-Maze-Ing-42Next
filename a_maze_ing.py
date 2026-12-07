@@ -27,9 +27,8 @@ def main() -> None:
         print(err, file=sys.stderr)
         sys.exit(1)
 
+    status_msg = ""
     while True:
-
-        print()
         print(session.render())
 
         print("1. Regenerate a new maze")
@@ -39,6 +38,10 @@ def main() -> None:
         )
         print(f"3. Rotate maze colors current: {session.theme_name}")
         print("4. Quit")
+
+        if status_msg:
+            print(status_msg)
+            status_msg = ""
 
         try:
             choice = input("Choice (1-4): ").strip()
@@ -58,7 +61,7 @@ def main() -> None:
         elif choice == "4":
             break
         else:
-            print("Invalid option. Please enter number between 1 and 4.")
+            status_msg = "Invalid option. Please enter number between 1 and 4."
 
 
 if __name__ == "__main__":

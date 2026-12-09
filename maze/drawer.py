@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Terminal ANSI color themes and colored maze rendering."""
+import random
 from dataclasses import dataclass
 from mazegen import EAST, NORTH, SOUTH, WEST, MazeGenerator
 
@@ -126,3 +127,17 @@ def render_colored_maze(
     lines.append(bottom)
 
     return "\n".join(lines)
+
+
+def random_mixed_theme() -> ColorTheme:
+    """Build a ColorTheme by randomly mixing colors from existing themes."""
+    wall = random.choice(THEMES).wall
+    path_choices = [t.path for t in THEMES if t.path != wall]
+    return ColorTheme(
+        name="Random Mix",
+        wall=wall,
+        entry=random.choice(THEMES).entry,
+        exit_pos=random.choice(THEMES).exit_pos,
+        path=random.choice(path_choices or [THEMES[0].path]),
+        pattern_42=random.choice(THEMES).pattern_42,
+    )

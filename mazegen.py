@@ -55,8 +55,6 @@ class RandomGen:
     def create(cls, seed: int | None) -> random.Random:
         if cls.instance is None:
             cls.instance = random.Random(seed)
-        elif seed is not None:
-            cls.instance.seed(seed)
         return cls.instance
 
 

@@ -5,7 +5,14 @@ import time
 from dataclasses import dataclass
 from parser.config_model import MazeConfig
 
-from maze.drawer import THEMES, next_theme_index, render_colored_maze
+from maze.drawer import (
+    THEMES,
+    ColorTheme,
+    next_theme_index,
+    random_mixed_theme,
+    render_colored_maze,
+)
+
 from maze.writer import write_maze
 from mazegen import MazeGenerator
 
@@ -18,6 +25,7 @@ class MazeSession:
     config: MazeConfig
     theme_idx: int = 0
     show_path: bool = False
+    custom_theme: ColorTheme | None = None
 
     def regenerate(self) -> None:
         """Generate a new maze, solve it, and export it to disk."""
@@ -58,7 +66,15 @@ class MazeSession:
 
     def rotate_colors(self) -> None:
         """Advance to the next available color theme."""
+        self.custom_theme = None
         self.theme_idx = next_theme_index(self.theme_idx)
+
+    def randomize_colors(self) -> None:
+        """Mix colors randomly across all predefined themes."""
+        self.custom_theme = random_mixed_theme()
+
+    def _active_theme(self) -> ColorTheme:
+        return self.custom_theme or THEMES[self.theme_idx]
 
     def render_current_maze(
             self,
@@ -74,7 +90,7 @@ class MazeSession:
 
         visible_path = self.path_coords if self.show_path else None
         return prefix + render_colored_maze(
-            maze, THEMES[self.theme_idx], visible_path
+            maze, self._active_theme(), visible_path
         )
 
     def render(self) -> str:
@@ -90,7 +106,7 @@ class MazeSession:
     @property
     def theme_name(self) -> str:
         """Return the display name of the active color theme."""
-        return THEMES[self.theme_idx].name
+        return self._active_theme().name
 
 
 def create_session(config: MazeConfig) -> MazeSession:

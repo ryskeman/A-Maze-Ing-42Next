@@ -63,6 +63,8 @@ def main() -> None:
             session.toggle_path()
         elif choice == "3":
             session.rotate_colors()
+        elif choice == "5":
+            session.randomize_colors()
         elif choice == "4":
             break
         else:

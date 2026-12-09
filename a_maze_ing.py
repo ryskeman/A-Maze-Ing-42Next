@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Entry point for the A-Maze-Ing maze generator application."""
+import shutil
 import sys
 from parser import ConfigError, parse_config
 from maze import create_session
@@ -26,11 +27,16 @@ def main() -> None:
     except (ValueError, OSError) as err:
         print(err, file=sys.stderr)
         sys.exit(1)
+    finally:
+        print("\033[?7h", end="", flush=True)
 
+    status_msg = ""
     while True:
-
-        print()
-        print(session.render())
+        print("\033[?7l", end="", flush=True)
+        try:
+            print(session.render())
+        finally:
+            print("\033[?7h", end="", flush=True)
 
         print("1. Regenerate a new maze")
         path_status = "ON" if session.show_path else "OFF"
@@ -40,6 +46,17 @@ def main() -> None:
         print(f"3. Rotate maze colors current: {session.theme_name}")
         print("4. Quit")
 
+        cols = shutil.get_terminal_size((120, 40)).columns
+        if config.WIDTH * 4 + 1 > cols:
+            print(
+                "Note: Maze wider than window "
+                "(press Ctrl+- and Enter to refresh)."
+            )
+
+        if status_msg:
+            print(status_msg)
+            status_msg = ""
+
         try:
             choice = input("Choice (1-4): ").strip()
         except (EOFError, KeyboardInterrupt):
@@ -47,10 +64,13 @@ def main() -> None:
             break
 
         if choice == "1":
+            print("\033[?7l", end="", flush=True)
             try:
                 session.regenerate()
             except (ValueError, OSError) as err:
                 print(err, file=sys.stderr)
+            finally:
+                print("\033[?7h", end="", flush=True)
         elif choice == "2":
             session.toggle_path()
         elif choice == "3":
@@ -58,7 +78,7 @@ def main() -> None:
         elif choice == "4":
             break
         else:
-            print("Invalid option. Please enter number between 1 and 4.")
+            status_msg = "Invalid option. Please enter number between 1 and 4."
 
 
 if __name__ == "__main__":

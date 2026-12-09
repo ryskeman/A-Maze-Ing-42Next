@@ -55,6 +55,8 @@ class RandomGen:
     def create(cls, seed: int | None) -> random.Random:
         if cls.instance is None:
             cls.instance = random.Random(seed)
+        elif seed is not None:
+            cls.instance.seed(seed)
         return cls.instance
 
 
@@ -69,7 +71,8 @@ class MazeGenerator:
         exit_pos: tuple[int, int],
         perfect: bool = False,
         seed: int | None = None,
-        callback_fn: Callable[[MazeGenerator], Any] | None = None,
+        algorithm: str = "dfs",
+        callback_fn: Callable[["MazeGenerator"], Any] | None = None,
     ) -> None:
         """Initialize parameters and generate the maze.
 
@@ -97,12 +100,17 @@ class MazeGenerator:
         if entry == exit_pos:
             raise ValueError("Error: Entry and exit must be different.")
 
+        normalized_algo = algorithm.strip().lower()
+        if normalized_algo not in ("dfs", "prim"):
+            raise ValueError("Error: Algorithm must be 'dfs' or 'prim'.")
+
         self.width: int = width
         self.height: int = height
         self.entry: tuple[int, int] = entry
         self.exit_pos: tuple[int, int] = exit_pos
         self.perfect: bool = perfect
         self.seed: int | None = seed
+        self.algorithm: str = normalized_algo
 
         if callback_fn is not None:
             self.callback_fn: Callable[[MazeGenerator], Any] = callback_fn
@@ -135,7 +143,10 @@ class MazeGenerator:
                 file=sys.stderr,
             )
 
-        self._carve_spanning_tree()
+        if self.algorithm == "prim":
+            self._carve_prim()
+        else:
+            self._carve_spanning_tree()
 
         if not self.perfect:
             self._braid_maze()
@@ -254,9 +265,39 @@ class MazeGenerator:
                 self.grid[ny][nx] &= ~opp
                 visited.add((nx, ny))
                 stack.append((nx, ny))
+                self.callback_fn(self)
             else:
                 stack.pop()
+            # self.callback_fn(self)
+
+    def _carve_prim(self) -> None:
+        """Carve a spanning tree using Randomized Prim's algorithm."""
+        visited: set[tuple[int, int]] = set(self.blocked)
+        visited.add(self.entry)
+        frontier: list[tuple[int, int, int, int, int, int]] = []
+
+        for _, dx, dy, wall, opp in DIRECTIONS:
+            nx, ny = self.entry[0] + dx, self.entry[1] + dy
+            if self.in_bounds(nx, ny) and (nx, ny) not in visited:
+                frontier.append(
+                    (self.entry[0], self.entry[1], nx, ny, wall, opp)
+                )
+
+        while frontier:
+            idx = self.rand_gen.randrange(len(frontier))
+            cx, cy, nx, ny, wall, opp = frontier.pop(idx)
+            if (nx, ny) in visited:
+                continue
+
+            self.grid[cy][cx] &= ~wall
+            self.grid[ny][nx] &= ~opp
+            visited.add((nx, ny))
             self.callback_fn(self)
+
+            for _, dx, dy, n_wall, n_opp in DIRECTIONS:
+                nnx, nny = nx + dx, ny + dy
+                if self.in_bounds(nnx, nny) and (nnx, nny) not in visited:
+                    frontier.append((nx, ny, nnx, nny, n_wall, n_opp))
 
     def _has_open_3x3(self) -> bool:
         """Return True if any 3x3 subgrid has all internal walls removed."""

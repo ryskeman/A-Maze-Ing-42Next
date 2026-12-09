@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """High-level session manager coordinating maze lifecycle and display state."""
-import subprocess
+import shutil
 import time
 from dataclasses import dataclass
 from parser.config_model import MazeConfig
@@ -9,7 +9,7 @@ from maze.drawer import THEMES, next_theme_index, render_colored_maze
 from maze.writer import write_maze
 from mazegen import MazeGenerator
 
-SLEEP_TIME = 0.003
+SLEEP_TIME = 0.01
 
 
 @dataclass
@@ -22,6 +22,23 @@ class MazeSession:
     def regenerate(self) -> None:
         """Generate a new maze, solve it, and export it to disk."""
         self.path_coords: set[tuple[int, int]] = set()
+        term = shutil.get_terminal_size((120, 40))
+        fits_screen = (
+            (self.config.WIDTH * 4 + 1) <= term.columns
+            and (self.config.HEIGHT * 2 + 7) <= term.lines
+        )
+        animate_cb = (
+            (
+                lambda m: print(
+                    self.render_current_maze(m, SLEEP_TIME),
+                    flush=True,
+                )
+            )
+            if fits_screen
+            else None
+        )
+        print("\033[2J\033[H", end="", flush=True)
+
         self.maze = MazeGenerator(
             width=self.config.WIDTH,
             height=self.config.HEIGHT,
@@ -29,9 +46,8 @@ class MazeSession:
             exit_pos=self.config.EXIT,
             perfect=self.config.PERFECT,
             seed=self.config.SEED,
-            callback_fn=lambda m: print(
-                self.render_current_maze(m, SLEEP_TIME)
-            )
+            algorithm=self.config.ALGORITHM,
+            callback_fn=animate_cb,
         )
         self.path_coords = set(self.maze.solution_coords)
         write_maze(self.maze, self.config.OUTPUT_FILE)
@@ -50,11 +66,14 @@ class MazeSession:
             sleep: float = 0
     ) -> str:
         """Render the maze as an ANSI-colored string."""
-        time.sleep(sleep)
-        subprocess.run("clear", shell=True)
+        if sleep > 0:
+            time.sleep(sleep)
+            prefix = "\033[H"
+        else:
+            prefix = "\033[2J\033[H"
 
         visible_path = self.path_coords if self.show_path else None
-        return render_colored_maze(
+        return prefix + render_colored_maze(
             maze, THEMES[self.theme_idx], visible_path
         )
 

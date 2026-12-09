@@ -66,6 +66,7 @@ ENTRY=0,0
 EXIT=19,14
 OUTPUT_FILE=maze.txt
 PERFECT=True
+#ALGORITHM=prim
 #SEED=42
 ```
 
@@ -77,6 +78,7 @@ PERFECT=True
 | `EXIT` | `x,y` | Yes | Zero-based exit coordinates (must differ from `ENTRY`). |
 | `OUTPUT_FILE` | `str` | Yes | Destination file path for the hexadecimal maze and solution output. |
 | `PERFECT` | `bool` | No | `True` for a single-solution perfect maze; `False` (default) for a multi-path Pac-Man-style maze. |
+| `ALGORITHM` | `str` | No | Maze generation algorithm: `dfs` (Recursive Backtracker, default) or `prim` (Randomized Prim's). |
 | `SEED` | `int` | No | Optional integer seed for deterministic, reproducible maze generation. |
 
 ---
@@ -97,6 +99,12 @@ The generator uses an iterative **Randomized Depth-First Search (Recursive Backt
 - **Iterative safety:** Using an explicit stack instead of recursion prevents `RecursionError` on large mazes (`100x100+`).
 - **Deterministic reproducibility:** Feeding a `random.Random(seed)` instance guarantees identical mazes for a given `SEED`.
 - **Clean bitmask representation:** Storing walls as 4-bit integer bitmasks makes wall removal symmetric (`O(1)`), simplifies `"42"` obstacle masking, and maps directly to single-character hexadecimal serialization (`0`–`F`).
+
+### Bonus Features
+
+- **Multiple Generation Algorithms (`ALGORITHM`):** Supports both iterative **Randomized DFS** (`dfs`) and **Randomized Prim's Algorithm** (`prim`), selectable via `config.txt`.
+- **Zero-Dead-End Pac-Man Boards (`PERFECT=False`):** Braids all dead ends outside the `"42"` pattern (`0` real dead ends verified by `maze_analyzer.py`), ensuring every corridor offers multiple escape routes without creating `3x3` open areas.
+- **Real-Time Generation Animation:** Animates cell carving live in the terminal when the grid fits the current terminal dimensions, automatically switching to instant rendering on oversized grids to prevent terminal scroll corruption.
 
 ---
 

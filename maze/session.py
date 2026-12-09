@@ -9,7 +9,7 @@ from maze.drawer import THEMES, next_theme_index, render_colored_maze
 from maze.writer import write_maze
 from mazegen import MazeGenerator
 
-SLEEP_TIME = 0.01
+SLEEP_TIME = 0.005
 
 
 @dataclass

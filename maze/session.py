@@ -23,21 +23,13 @@ class MazeSession:
         """Generate a new maze, solve it, and export it to disk."""
         self.path_coords: set[tuple[int, int]] = set()
         term = shutil.get_terminal_size((120, 40))
-        fits_screen = (
+        self.fits_screen = (
             (self.config.WIDTH * 4 + 1) <= term.columns
             and (self.config.HEIGHT * 2 + 7) <= term.lines
         )
-        animate_cb = (
-            (
-                lambda m: print(
-                    self.render_current_maze(m, SLEEP_TIME),
-                    flush=True,
-                )
-            )
-            if fits_screen
-            else None
-        )
-        print("\033[2J\033[H", end="", flush=True)
+
+        if self.fits_screen:
+            print("\033[2J\033[H", end="", flush=True)
 
         self.maze = MazeGenerator(
             width=self.config.WIDTH,
@@ -47,7 +39,15 @@ class MazeSession:
             perfect=self.config.PERFECT,
             seed=self.config.SEED,
             algorithm=self.config.ALGORITHM,
-            callback_fn=animate_cb,
+            callback_fn=(
+                (
+                    lambda m: print(
+                        self.render_current_maze(m, SLEEP_TIME), flush=True
+                    )
+                )
+                if self.fits_screen
+                else None
+            ),
         )
         self.path_coords = set(self.maze.solution_coords)
         write_maze(self.maze, self.config.OUTPUT_FILE)
@@ -79,6 +79,12 @@ class MazeSession:
 
     def render(self) -> str:
         """Render the maze as an ANSI-colored string."""
+        if not self.fits_screen:
+            return (
+                "\033[2J\033[H"
+                f"Maze ({self.config.WIDTH}x{self.config.HEIGHT}) exceeds "
+                "screen size. Please update WIDTH and HEIGHT in config."
+            )
         return self.render_current_maze(self.maze)
 
     @property
@@ -89,8 +95,6 @@ class MazeSession:
 
 def create_session(config: MazeConfig) -> MazeSession:
     """Create and initialize a MazeSession from a parsed configuration."""
-    session = MazeSession(
-        config=config,
-    )
+    session = MazeSession(config=config)
     session.regenerate()
     return session

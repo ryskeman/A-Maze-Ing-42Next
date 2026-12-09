@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Entry point for the A-Maze-Ing maze generator application."""
-import shutil
 import sys
 from parser import ConfigError, parse_config
 from maze import create_session
@@ -18,15 +17,11 @@ def main() -> None:
 
     try:
         config = parse_config(sys.argv[1])
-    except ConfigError as err:
+        session = create_session(config)
+    except (ConfigError, ValueError, OSError) as err:
         print(err, file=sys.stderr)
         sys.exit(1)
 
-    try:
-        session = create_session(config)
-    except (ValueError, OSError) as err:
-        print(err, file=sys.stderr)
-        sys.exit(1)
     finally:
         print("\033[?7h", end="", flush=True)
 
@@ -45,13 +40,6 @@ def main() -> None:
         )
         print(f"3. Rotate maze colors current: {session.theme_name}")
         print("4. Quit")
-
-        cols = shutil.get_terminal_size((120, 40)).columns
-        if config.WIDTH * 4 + 1 > cols:
-            print(
-                "Note: Maze wider than window "
-                "(press Ctrl+- and Enter to refresh)."
-            )
 
         if status_msg:
             print(status_msg)

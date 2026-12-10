@@ -1,5 +1,5 @@
-pydantic==2.14.4
-flake8==7.5.0
-mypy==2.4.1
+pydantic
+flake8
+mypy
 build
 setuptools>=61.0

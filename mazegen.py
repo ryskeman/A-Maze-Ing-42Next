@@ -366,6 +366,7 @@ class MazeGenerator:
                     self.grid[ny][nx] |= opp
                 else:
                     break
+                self.callback_fn(self)
 
     def _solve_bfs(self) -> tuple[str, list[tuple[int, int]]]:
         """Compute the shortest path from entry to exit using BFS."""
